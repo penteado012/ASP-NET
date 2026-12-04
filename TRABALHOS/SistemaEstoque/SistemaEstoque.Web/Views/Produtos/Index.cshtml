@@ -1,0 +1,116 @@
+﻿@using SistemaEstoque.Dominio
+@model List<Produto>
+@{
+    ViewData["Title"] = "Gestão de Produtos";
+    var usuarios = ViewBag.Usuarios as List<Usuario> ?? new List<Usuario>();
+    var usuarioAtual = ViewBag.UsuarioAtual as Usuario;
+    bool usuarioAtivo = ViewBag.UsuarioAtivo is true;
+    var nomesUsuarios = ViewBag.NomesUsuarios as Dictionary<int, string> ?? new Dictionary<int, string>();
+}
+
+<h2>Gestão de Produtos</h2>
+
+<div class="card mb-3 p-3">
+    <form asp-action="SelecionarUsuario" method="post" class="row g-2 align-items-end">
+        <div class="col-md-6">
+            <label class="form-label">Usuário da Sessão:</label>
+            <select name="usuarioId" class="form-select">
+                <option value="">-- Selecione um usuário --</option>
+                @foreach (var u in usuarios)
+                {
+                    <option value="@u.Id" selected="@(usuarioAtual?.Id == u.Id)">
+                        @u.Id - @u.Nome (@(u.Status ? "Ativo" : "Inativo"))
+                    </option>
+                }
+            </select>
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary">Usar Usuário</button>
+            @if (usuarioAtual is not null)
+            {
+                <a asp-action="Sair" class="btn btn-outline-secondary">Trocar / Limpar</a>
+            }
+        </div>
+    </form>
+
+    <div class="mt-2">
+        @if (usuarioAtual is null)
+        {
+            <span class="text-muted">Nenhum usuário selecionado.</span>
+        }
+        else if (usuarioAtivo)
+        {
+            <span class="text-success fw-bold">Operando como: @usuarioAtual.Nome (ID @usuarioAtual.Id) — Ativo</span>
+        }
+        else
+        {
+            <span class="text-danger fw-bold">Usuário @usuarioAtual.Nome (ID @usuarioAtual.Id) está INATIVO — Sem permissão para operar produtos.</span>
+        }
+    </div>
+</div>
+
+@if (TempData["Sucesso"] is string msgOk)
+{
+    <div class="alert alert-success">@msgOk</div>
+}
+@if (TempData["Erro"] is string msgErro)
+{
+    <div class="alert alert-danger">@msgErro</div>
+}
+
+<div class="mb-3">
+    @if (usuarioAtivo)
+    {
+        <a asp-action="Create" class="btn btn-success">+ Novo Produto</a>
+    }
+    else
+    {
+        <button type="button" class="btn btn-success" disabled>+ Novo Produto</button>
+    }
+</div>
+
+<table class="table table-bordered table-striped">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Nome</th>
+            <th>Preço</th>
+            <th>Status</th>
+            <th>Cadastrado por</th>
+            <th>Última alteração por</th>
+            <th>Ações</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var p in Model)
+        {
+            var nomeCad = nomesUsuarios.TryGetValue(p.IdUsuarioCadastro, out var nc) ? $"{nc} ({p.IdUsuarioCadastro})" : p.IdUsuarioCadastro.ToString();
+            var nomeUpd = p.IdUsuarioUpdate.HasValue
+                ? (nomesUsuarios.TryGetValue(p.IdUsuarioUpdate.Value, out var nu) ? $"{nu} ({p.IdUsuarioUpdate.Value})" : p.IdUsuarioUpdate.Value.ToString())
+                : "-";
+            <tr>
+                <td>@p.Id</td>
+                <td>@p.Nome</td>
+                <td>@p.Preco.ToString("C2")</td>
+                <td>@(p.Status ? "Ativo" : "Inativo")</td>
+                <td>@nomeCad</td>
+                <td>@nomeUpd</td>
+                <td>
+                    @if (usuarioAtivo)
+                    {
+                        <a asp-action="Edit" asp-route-id="@p.Id" class="btn btn-sm btn-warning">Editar</a>
+                        <form asp-action="Delete" asp-route-id="@p.Id" method="post" class="d-inline"
+                              onsubmit="return confirm('Excluir este produto?');">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-sm btn-danger">Excluir</button>
+                        </form>
+                    }
+                    else
+                    {
+                        <span class="text-muted">Bloqueado</span>
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
