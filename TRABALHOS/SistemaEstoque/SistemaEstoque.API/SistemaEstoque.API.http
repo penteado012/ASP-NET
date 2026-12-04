@@ -1,0 +1,6 @@
+@SistemaEstoque.API_HostAddress = http://localhost:5018
+
+GET {{SistemaEstoque.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
